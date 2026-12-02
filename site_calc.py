@@ -87,9 +87,14 @@ ACCENT_RED = "#F87171"
 TAG_BG = "#0C3B5E"
 TAG_FG = "#7DD3FC"
 
-UI_FONT = "Segoe UI"
-UI_SEMI = "Segoe UI Semibold"
-NUM_FONT = "Segoe UI Semilight"
+if os.name == "nt":
+    UI_FONT = "Segoe UI"
+    UI_SEMI = "Segoe UI Semibold"
+    NUM_FONT = "Segoe UI Semilight"
+else:
+    UI_FONT = "Helvetica Neue"
+    UI_SEMI = "Helvetica Neue"
+    NUM_FONT = "Helvetica Neue"
 
 
 def sanitize_tag(name: str) -> str:
@@ -434,21 +439,22 @@ class SiteCalcApp:
         self.canvas.bind("<Configure>", self._on_canvas_configure)
         self.canvas.bind_all("<MouseWheel>", self._on_mousewheel)
 
-        # Bottom-right corner resize grip (works with borderless window)
-        grip = tk.Label(
-            self.root,
-            text="◢",
-            font=(UI_FONT, 10),
-            bg=BG_MAIN,
-            fg=TEXT_MUTED,
-            cursor="size_nw_se",
-            padx=2,
-            pady=0,
-        )
-        grip.place(relx=1.0, rely=1.0, anchor="se")
-        grip.bind("<ButtonPress-1>", self._start_resize)
-        grip.bind("<B1-Motion>", self._on_resize)
-        grip.bind("<ButtonRelease-1>", lambda _e: self._save_tape())
+        # Bottom-right corner resize grip (Windows borderless window only)
+        if os.name == "nt":
+            grip = tk.Label(
+                self.root,
+                text="◢",
+                font=(UI_FONT, 10),
+                bg=BG_MAIN,
+                fg=TEXT_MUTED,
+                cursor="size_nw_se",
+                padx=2,
+                pady=0,
+            )
+            grip.place(relx=1.0, rely=1.0, anchor="se")
+            grip.bind("<ButtonPress-1>", self._start_resize)
+            grip.bind("<B1-Motion>", self._on_resize)
+            grip.bind("<ButtonRelease-1>", lambda _e: self._save_tape())
 
         self._populate_unit_menus()
         self._refresh_header_styles()
