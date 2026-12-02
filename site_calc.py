@@ -102,6 +102,76 @@ def sanitize_tag(name: str) -> str:
     return re.sub(r"_+", "_", cleaned).strip("_")
 
 
+class DarkButton(tk.Label):
+    """Cross-platform flat dark button (bypasses macOS Aqua white NSButton bg bug)."""
+
+    def __init__(self, parent: tk.Misc, text: str = "", command=None, activeforeground=None, **kw) -> None:
+        self._cmd = command
+        self._act_fg = activeforeground
+        self._base_fg = kw.get("fg", TEXT_PRI)
+        kw.pop("bd", None)
+        kw.pop("activebackground", None)
+        super().__init__(parent, text=text, bd=0, **kw)
+        self.bind("<Button-1>", self._on_click)
+        if activeforeground:
+            self.bind("<Enter>", lambda _e: super(DarkButton, self).configure(fg=self._act_fg))
+            self.bind("<Leave>", lambda _e: super(DarkButton, self).configure(fg=self._base_fg))
+
+    def _on_click(self, _event=None) -> None:
+        if self._cmd:
+            self._cmd()
+
+    def configure(self, cnf=None, **kw):
+        if "fg" in kw:
+            self._base_fg = kw["fg"]
+        kw.pop("activebackground", None)
+        kw.pop("activeforeground", None)
+        return super().configure(cnf, **kw)
+
+    config = configure
+
+
+class DarkUnitMenu(tk.Label):
+    """Cross-platform dark unit selector pill backed by tk.Menu."""
+
+    def __init__(self, parent: tk.Misc, var: tk.StringVar, fg: str) -> None:
+        super().__init__(
+            parent,
+            textvariable=var,
+            font=(UI_SEMI, 12),
+            bg=BG_CARD,
+            fg=fg,
+            highlightthickness=1,
+            highlightbackground=BORDER,
+            width=24,
+            anchor="w",
+            padx=12,
+            pady=5,
+            cursor="hand2",
+        )
+        self.menu = tk.Menu(
+            self,
+            tearoff=0,
+            font=(UI_FONT, 12),
+            bg=BG_CARD,
+            fg=TEXT_PRI,
+            activebackground=ACCENT_BLUE,
+            activeforeground="#FFFFFF",
+        )
+        self.bind("<Button-1>", self._popup)
+
+    def _popup(self, _event=None) -> None:
+        try:
+            self.menu.tk_popup(self.winfo_rootx(), self.winfo_rooty() + self.winfo_height())
+        finally:
+            self.menu.grab_release()
+
+    def __getitem__(self, key: str):
+        if key == "menu":
+            return self.menu
+        return super().__getitem__(key)
+
+
 class DarkScrollbar(tk.Canvas):
     """Slim dark-themed vertical scrollbar replacing Windows' white native scrollbar."""
 
@@ -213,9 +283,9 @@ class SiteCalcApp:
         header.bind("<B1-Motion>", self._on_drag)
         header.bind("<ButtonRelease-1>", lambda _e: self._save_tape())
 
-        self.cat_buttons: Dict[str, tk.Button] = {}
+        self.cat_buttons: Dict[str, DarkButton] = {}
         for cat in ("LEN", "AREA", "VOL", "CURR", "NUM"):
-            btn = tk.Button(
+            btn = DarkButton(
                 header,
                 text=cat,
                 font=(UI_SEMI, 10),
@@ -257,7 +327,7 @@ class SiteCalcApp:
         self.pin_btn.pack(side=tk.RIGHT, padx=(5, 0))
         self.pin_btn.bind("<Button-1>", lambda _e: self.toggle_pin())
 
-        self.fx_btn = tk.Button(
+        self.fx_btn = DarkButton(
             header,
             text="↻ FX",
             font=(UI_FONT, 10, "bold"),
@@ -306,7 +376,7 @@ class SiteCalcApp:
         self.unit_menu_a = self._make_unit_menu(self.sub_a, self.unit_a_var, "A")
         self.unit_menu_a.pack(side=tk.LEFT)
 
-        self.swap_btn = tk.Button(
+        self.swap_btn = DarkButton(
             self.sub_a,
             text="⇅ Swap (F2)",
             font=(UI_FONT, 10),
@@ -320,7 +390,7 @@ class SiteCalcApp:
         )
         self.swap_btn.pack(side=tk.LEFT, padx=(8, 0))
 
-        self.clear_btn = tk.Button(
+        self.clear_btn = DarkButton(
             self.sub_a,
             text="✕ Clear",
             font=(UI_FONT, 10),
@@ -397,7 +467,7 @@ class SiteCalcApp:
             fg=TEXT_MUTED,
         ).pack(side=tk.LEFT)
 
-        tk.Button(
+        DarkButton(
             tape_bar,
             text="Clear All",
             font=(UI_FONT, 10, "bold"),
@@ -409,7 +479,7 @@ class SiteCalcApp:
             command=self.clear_tape,
         ).pack(side=tk.RIGHT)
 
-        tk.Button(
+        DarkButton(
             tape_bar,
             text="Export",
             font=(UI_FONT, 10, "bold"),
@@ -459,33 +529,8 @@ class SiteCalcApp:
         self._populate_unit_menus()
         self._refresh_header_styles()
 
-    def _make_unit_menu(self, parent: tk.Frame, var: tk.StringVar, which: str) -> tk.OptionMenu:
-        labels = [UNIT_LABELS[u] for u in CATEGORY_UNITS["LEN"]]
-        menu = tk.OptionMenu(parent, var, *labels, command=lambda _v: self._on_unit_change(which))
-        menu.configure(
-            font=(UI_SEMI, 12),
-            indicatoron=False,
-            bg=BG_CARD,
-            fg=ACCENT_BLUE if which == "A" else ACCENT_GREEN,
-            activebackground=BG_CARD_SEL,
-            activeforeground=TEXT_PRI,
-            highlightthickness=1,
-            highlightbackground=BORDER,
-            bd=0,
-            width=24,
-            anchor="w",
-            padx=12,
-            pady=4,
-            cursor="hand2",
-        )
-        menu["menu"].configure(
-            font=(UI_FONT, 12),
-            bg=BG_CARD,
-            fg=TEXT_PRI,
-            activebackground=ACCENT_BLUE,
-            activeforeground="#FFFFFF",
-        )
-        return menu
+    def _make_unit_menu(self, parent: tk.Frame, var: tk.StringVar, which: str) -> DarkUnitMenu:
+        return DarkUnitMenu(parent, var, ACCENT_BLUE if which == "A" else ACCENT_GREEN)
 
     def _unit_code(self, which: str) -> str:
         lbl = self.unit_a_var.get() if which == "A" else self.unit_b_var.get()
@@ -857,7 +902,7 @@ class SiteCalcApp:
             expr_lbl.pack(side=tk.LEFT, fill=tk.X, expand=True)
             expr_lbl.bind("<Button-1>", lambda e, i=idx: self._select_row(i))
 
-            tk.Button(
+            DarkButton(
                 top,
                 text="×",
                 font=(UI_FONT, 10),
@@ -871,7 +916,7 @@ class SiteCalcApp:
                 command=lambda i=idx: self.delete_row(i),
             ).pack(side=tk.RIGHT)
 
-            tk.Button(
+            DarkButton(
                 top,
                 text="#",
                 font=(UI_SEMI, 8),
@@ -884,7 +929,7 @@ class SiteCalcApp:
                 command=lambda i=idx: self.copy_row(i, with_unit=False),
             ).pack(side=tk.RIGHT, padx=(0, 3))
 
-            tk.Button(
+            DarkButton(
                 top,
                 text="Copy",
                 font=(UI_SEMI, 8),
@@ -897,7 +942,7 @@ class SiteCalcApp:
                 command=lambda i=idx: self.copy_row(i, with_unit=True),
             ).pack(side=tk.RIGHT, padx=(0, 3))
 
-            tk.Button(
+            DarkButton(
                 top,
                 text="Use",
                 font=(UI_SEMI, 8),
