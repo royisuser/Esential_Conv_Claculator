@@ -158,7 +158,8 @@ class SiteCalcApp:
         self.root.geometry("640x830+80+60")
         self.root.minsize(560, 580)
         self.root.configure(bg=BG_MAIN, highlightbackground=BORDER, highlightthickness=1)
-        self.root.overrideredirect(True)
+        if os.name == "nt":
+            self.root.overrideredirect(True)
         self._set_app_icon()
 
         self._drag_x = 0
@@ -1299,7 +1300,8 @@ class SiteCalcApp:
 
     def minimize_window(self) -> None:
         self._minimized = True
-        self.root.overrideredirect(False)
+        if os.name == "nt":
+            self.root.overrideredirect(False)
         self.root.iconify()
         self.root.bind("<Map>", self._on_restore_from_min)
 
@@ -1307,8 +1309,9 @@ class SiteCalcApp:
         if self._minimized and self.root.state() == "normal":
             self._minimized = False
             self.root.unbind("<Map>")
-            self.root.overrideredirect(True)
-            self.root.after(20, self._apply_taskbar_style)
+            if os.name == "nt":
+                self.root.overrideredirect(True)
+                self.root.after(20, self._apply_taskbar_style)
             self.root.attributes("-topmost", self.always_on_top)
             self._focus_active_box()
 
@@ -1328,8 +1331,9 @@ class SiteCalcApp:
             self.root.unbind("<Map>")
         self.root.deiconify()
         self.root.state("normal")
-        self.root.overrideredirect(True)
-        self.root.after(20, self._apply_taskbar_style)
+        if os.name == "nt":
+            self.root.overrideredirect(True)
+            self.root.after(20, self._apply_taskbar_style)
         self.root.attributes("-topmost", True)
         self.root.lift()
         if os.name == "nt":
