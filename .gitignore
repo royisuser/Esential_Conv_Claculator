@@ -1,0 +1,4 @@
+site_calc_tape.json
+currency_rates.json
+__pycache__/
+*.pyc
